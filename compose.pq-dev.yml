@@ -1,0 +1,24 @@
+services:
+  proxy:
+    environment:
+      SITE_ADDRESS: ":80"
+    ports: !reset []
+
+  backend:
+    environment:
+      COOKIE_SECURE: "true"
+
+  pq-proxy:
+    image: caddy:2.11-alpine
+    environment:
+      PQ_UPSTREAM: proxy:80
+    ports:
+      - "127.0.0.1:9443:443"
+    volumes:
+      - ./pq-dev/Caddyfile:/etc/caddy/Caddyfile:ro
+      - pq-ca:/data
+    depends_on:
+      - proxy
+
+volumes:
+  pq-ca:

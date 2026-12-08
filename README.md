@@ -87,3 +87,25 @@ cd frontend && npm run build      # i18n check + type check + bundle
 | `CORS_ORIGIN` | `http://localhost:5173` | Allowed origin for the dev frontend |
 | `COOKIE_SECURE` | `false` | Set `true` behind HTTPS |
 | `PORT` | `3001` | API port |
+
+## Local post-quantum TLS
+
+Use a separate test checkout and Docker Compose 2.24.4 or newer. Set
+`JWT_SECRET` to a development-only value. The separate Compose project
+creates its own database, uploads and certificate volumes.
+
+```sh
+docker compose -p invitation-pq-dev -f docker-compose.yml \
+  -f compose.pq-dev.yml up -d --build
+docker compose -p invitation-pq-dev -f docker-compose.yml \
+  -f compose.pq-dev.yml cp \
+  pq-proxy:/data/caddy/pki/authorities/local/root.crt /tmp/invitation-pq-root.crt
+openssl s_client -connect 127.0.0.1:9443 -servername localhost \
+  -verify_hostname localhost -CAfile /tmp/invitation-pq-root.crt \
+  -verify_return_error -tls1_3 -groups X25519MLKEM768 -brief </dev/null
+```
+
+Open `https://localhost:9443` with a client that supports `X25519MLKEM768`
+and trusts the local development CA. The proxy requires TLS 1.3 and this
+hybrid key exchange. Caddy uses conventional certificate signatures.
+The proxy listens on loopback and forwards HTTP over the Compose network.
